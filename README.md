@@ -1,227 +1,69 @@
-# ⛵ Sailwind Market Watcher for 0.33.2
+# Sailwind Market Watcher (v1.4.0 — tested up to Sailwind 1.0.2)
+
 ![Market Finder GUI](MarketFinder.png)
 
-A real-time market and trade route analyzer for the open-world sailing game **Sailwind**.
+> **Fork notice & credits:** This project is a fork of [Weirwindle/sailwind-market-watcher](https://github.com/Weirwindle/sailwind-market-watcher). Full credit for the original concept, memory-scanning approach, and base application goes to [Weirwindle](https://github.com/Weirwindle).
 
-This tool connects to your running game, reads market data directly from memory, and helps you plan the most profitable trade routes between ports — all via an interactive graphical interface.
+A real-time market and trade route analyzer for **Sailwind** on Windows and Linux (Wine/Proton).
 
----
+It attaches to the running `Sailwind.exe` process, reads all 32 markets, live currency exchange rates, player balances across all currencies, and regional guild reputation levels directly from memory, and computes optimal single-leg and circular trade routes.
 
-🚀 **How to Use**
+## Compatibility
 
-1. Launch Sailwind
-2. Once in-game, run `main.py` using Python
-3. Click "Scan For Markets" in the GUI
-4. Enter your player values:
-   - Currency exchange rate
-   - Cargo limits (mass/volume)
-   - Available money
-   - Minimum profit
-5. Select your start and destination island groups
-6. Browse the trade table for top opportunities!
+- Tested up to **Sailwind 1.0.2** (Windows and Linux/Steam Proton).
+- Newer game versions (e.g. `1.0.3`, `1.1.0`) are **not** version-blocked and will keep working as long as the in-game memory structures remain compatible.
+- Startup and live memory sanity checks validate market count, regions, supplies, exchange rates, balances, and reputation ranges, reporting an explicit warning if a game update changes memory offsets instead of displaying corrupted numbers.
 
----
+## How to Use
 
-## 📌 Features
+1. Launch Sailwind and load your save.
+2. Run `python main.py` from the repository root.
+3. Click **Scan For Markets** (or **Escanear mercados** in Spanish).
+4. Verify your cargo weight/volume limits and select start/destination regions.
+5. Inspect **Trade opportunities** or switch to **Circular routes**.
 
-✅ **Live Memory Scan**\
-Scans all 32 in-game markets for live product supply data and prices.
+## Features
 
-💰 **Profit-Driven Trade Routes**\
-Automatically finds the most profitable trades based on:
+- **Live Memory Scan (Windows & Linux/Wine):** Reads all 32 in-game markets (`IslandMarket`), regional currency (`Port.region`), live exchange rates (`CurrencyMarket`), player currency balances (`PlayerGold.currency`), and guild reputation levels (`PlayerReputation.reputation`) with startup and live sanity checks.
+- **Multi-Currency Valuation & Auto-Synced Money:** Detects which currency each region uses (`Lions`, `Dragons`, `Crowns`, `Gold`), automatically syncs your real available balance every 5 seconds (with an optional budget simulation toggle), and converts cross-region sell proceeds back to the origin currency using the live exchange rate and fee.
+- **Automatic Guild Reputation Discounts:** Converts raw reputation points into guild levels (0-10) for `Al'Ankh`, `Emerald Arch`, and `Aestrin` and applies the 5%-per-level retail purchase discount.
+- **Localization (`EN` / `ES`):** Switch between English and Spanish live from the top bar.
+- **Profit Analytics:** Percentage profit column, configurable color thresholds, single-column or dual-column sorting, and a Best Deals summary.
+- **Circular Route Planner:** Multi-leg non-intersecting circular routes with origin selector, city limit or continue-while-profitable mode, cargo transport market filter, multi-currency conversion across legs, straight-line distance and profit-per-distance metrics (wind and sailing time are not modeled), and dynamic best-product leg refresh.
 
-- Total profit
-- Profit per pound (weight)
-- Profit per item
+## Requirements
 
-🎯 **Player-Conscious Filtering**\
-Takes into account your current:
+- Windows, or Linux with Sailwind running under Wine/Proton
+- Python 3.9+ with `tkinter`
+- Dependencies in `requirements.txt` (`pillow`; `pymem` on Windows, with automatic pure-ctypes fallback)
 
-- Money
-- Cargo mass & volume limits
-- Minimum profit threshold
+### Linux / Wine Notes
 
-🌎 **Regional Trade Planning**\
-Select specific **start** and **destination** island groups to tailor your strategy.
-
-🖼️ **Interactive GUI**\
-A modern, user-friendly interface with:
-
-- Sortable Columns for simple analytics
-- Live-updating trade table
-- Tooltips for helpful guidance
-- Input fields for cargo & currency
-
----
-
-💡 **Development** This project is written in Python using:
-
-- `tkinter` for the GUI
-- `pymem` for memory access
-- `Pillow` for image icons
-
----
-
-🧠 **How It Works**
-
-- Uses `pymem` to attach to the running `Sailwind.exe` process
-- Scans for a known byte pattern to locate in-game market objects
-- Reads each market’s name, product list, and supply value directly from memory
-- Applies the game’s pricing formula to calculate sell/buy values dynamically:
-
-```python
-def calc_sell_price(supply, V):
-    coeff = 0.38 if supply > 0.5 else -1.68
-    return ceil((coeff * V / 10000) * (supply ** 2) - (abs(coeff) * V / 50) * supply + V)
-```
-
-- Builds a table of trade routes, ranked by total and per-item profit
-
----
-
-💱 **Currency Conversion** The game uses different currencies in different regions (Lions, Dragons, Crowns, etc). To calculate trades properly:
-
-1. Visit a Currency Exchange port in the game
-2. Use the posted exchange rate to convert to Lions
-3. Enter that value into the app’s Conversion Rate field
-
-💡 Estimated values shown in the app:
-
-```
-Lions ≈ 34.0
-Dragons ≈ 330
-Crowns ≈ 82.0
-```
-
-Use the actual in-game rate when possible for best results.
-
----
-
-## 🧰 Requirements
-
-- Windows OS
-- Python 3.9+
-- The game [**Sailwind**](https://store.steampowered.com/app/1284190/Sailwind)[ on Steam](https://store.steampowered.com/app/1284190/Sailwind) Version 0.32
-- Python dependencies:
-  - `pymem`
-  - `pillow`
-## 🐍 Installation Guide (Windows)
-
-Follow these steps to install Python, set up dependencies, and run **Sailwind Market Watcher**.
-
----
-
-### ✅ 1. Install Python
-
-1. Download Python from the official site:\
-   👉 [https://www.python.org/downloads/windows](https://www.python.org/downloads/windows)
-
-2. Run the installer and:
-
-   - ✅ **Check** “Add Python to PATH”
-   - Click **Install Now**
-   - Wait for it to finish, then click **Close**
-
----
-
-### 🖥️ 2. Open Command Prompt
-
-To open a Command Prompt window:
-
-- Press **Windows key**, type **cmd**, and press **Enter**
-
-Or to open it in the app folder:
-
-- Hold **Shift** and **Right-click** in the folder window
-- Choose **"Open PowerShell window here"** or **"Open Command Window Here"**
-
----
-
-### 📁 3. Download the Project
-
-**Option A: Download ZIP**
-
-- Go to [Sailwind Market Watcher GitHub](https://github.com/Weirwindle/sailwind-market-watcher)
-- Click the green **“Code”** button → **“Download ZIP”**
-- Extract the folder
-
-**Option B: Use Git (optional)**
+On Linux, the app locates the Wine/Proton process mapping `Sailwind.exe` and reads `/proc/<pid>/mem`. Ensure your ptrace policy allows same-user reads:
 
 ```bash
-git clone https://github.com/Weirwindle/sailwind-market-watcher.git
+cat /proc/sys/kernel/yama/ptrace_scope
 ```
 
----
-
-### 📦 4. Install Required Dependencies
-
-Navigate to the extracted folder in Command Prompt:
+## Running Tests
 
 ```bash
-cd path\to\Sailwind-Market-Watcher
+pytest
 ```
 
-Then install the required Python packages:
+## Architecture
 
-```bash
-pip install -r requirements.txt
-```
+- `main.py` — Thin desktop entry point
+- `memhack.py` — Cross-platform memory access (Windows `pymem`/ctypes and Linux procfs)
+- `sailwind_watcher/config.py` — Runtime configuration, product/island catalogs, reputation thresholds
+- `sailwind_watcher/currency.py` — Multi-currency state and exchange-rate math
+- `sailwind_watcher/models.py` — `Product`, `Market`, and `Player` domain models
+- `sailwind_watcher/scanner.py` — Live Sailwind memory discovery, sanity validation, and O(1) refreshes
+- `sailwind_watcher/trading.py` — Trade metrics, sorting, profit tags, and best deals
+- `sailwind_watcher/circular.py` — Circular route beam search, geometry checks, and leg refresh
+- `sailwind_watcher/i18n.py` — English and Spanish localization
+- `sailwind_watcher/gui.py` — Tkinter interface
 
----
+## License
 
-### 🚀 5. Run the App
-
-While in the folder, run:
-
-```bash
-python main.py
-```
-
-Make sure Sailwind is running before launching the app.
-
-
----
-
-## 🐞 Troubleshooting
-
-- **"Could not read memory"**: Make sure Sailwind is running
-- **"Markets not found"**: Game update changed memory layout — wait for fix
-- **App closes instantly**: Run from terminal to see errors: `python main.py`
-- **tkinter not found**: Linux users may need: `sudo apt install python3-tk`
-
----
-
-## 🔄 Changelog
-
-## [v1.3.0] - 2025-10-13
-### Added
-- Sortable Columns. 
-    Primary Sort on Origin and Destination Columns
-    Secondary Sort on $Profit, $/Pound, and $/Item metrics
-- Clean up and refactoring
-
-## [v1.2.0] - 2025-10-12
-### Added
-- Support the 3 new Al Ankh islands. Old Ankh Town, Mirage Island and Saffron Island
-- 2 New tradable items. Salt and Saffron
-
-## [v1.1.0] - 2025-07-02
-### Added
-- Support for 2 new islands in latest Sailwind version
-- 3 new tradeable items
-
-### Fixed
-- Fixed Emeralch Arch trades not showing because of a misname
-- Removed Unneeded Library PSutil
-
-## [v1.0.0] - 2025-06-29
-### Added
-- Initial release of Sailwind Market Watcher
-- Trade route table and player settings input
-
-
----
-
-## 📜 License
-
-MIT License. See [LICENSE](LICENSE) file.
+MIT License. See [LICENSE](LICENSE).
