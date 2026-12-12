@@ -3,6 +3,8 @@ import math
 import pytest
 
 from sailwind_watcher.circular import (
+  _next_leg_principal,
+  _profit_in_origin_currency,
   can_close_route,
   generate_circular_routes,
   map_distance,
@@ -208,3 +210,48 @@ def test_geometry_and_circular_routes():
   mem_a.values[0] = -20.0
   m_a.update_products(40.0)
   assert refresh_circular_route(routes[0], init_prods, m_map, player, groups, auto_update_best=False) is True
+
+
+def test_circular_routes_cross_currency_conversion():
+  groups = _groups()
+  m_a, _ = _make_market("Gold Rock City", {"Salmon": 25.0, "Spices": -10.0}, currency=CURRENCY_LIONS, rate=40.0)
+  m_c, _ = _make_market("Fort Aestrin", {"Salmon": -10.0, "Spices": 25.0}, currency=CURRENCY_CROWNS, rate=80.0)
+  player = Player({"principal": 10000, "mass_limit": 4000, "volume_limit": 120, "min_profit": 1})
+  player.apply_live_state(
+    raw_rates=(0.20, 2.00, 0.40, 0.005),
+    exchange_fee=0.01,
+    balances={0: 10000, 1: 0, 2: 5000, 3: 0},
+    rep_points={0: 0, 1: 0, 2: 0, 3: 0},
+  )
+  player.use_live_currency = True
+  routes = generate_circular_routes(
+    ["Al'Ankh (Group 1)"], ["Aestrin (Group 2)"], "Gold Rock City", 3, player, [m_a, m_c], groups,
+  )
+  assert len(routes) == 1
+  route = routes[0]
+  assert route["Currency"] == "L"
+  leg_out, leg_ret = route["Legs"]
+  assert leg_out["Buy Currency"] == "L" and leg_out["Sell Currency"] == "C"
+  assert leg_ret["Buy Currency"] == "C" and leg_ret["Sell Currency"] == "L"
+  expected_return_lions = math.floor(leg_ret["$Profit"] * (0.20 / 0.40))
+  assert route["$Return"] == expected_return_lions
+  assert route["$Profit"] == leg_out["$Profit"] + expected_return_lions
+
+  # Refresh keeps identical cross-currency totals
+  m_map = {m_a.name: m_a, m_c.name: m_c}
+  init_prods = [leg["Product"] for leg in route["Legs"]]
+  assert refresh_circular_route(route, init_prods, m_map, player, groups, auto_update_best=True) is False
+  assert route["Currency"] == "L"
+  assert route["$Return"] == expected_return_lions
+  assert route["$Profit"] == leg_out["$Profit"] + expected_return_lions
+
+  # Direct unit assertions for cross-currency principal carry-over and profit conversion
+  leg_sample = {"$_Buy": 400, "$_Sell": 1200, "$Profit": 200}
+  assert _next_leg_principal(1000, leg_sample, m_a, m_a, player) == 1200
+  assert _next_leg_principal(1000, leg_sample, m_a, m_c, player) == math.floor(600 * 2.0 * 0.99) + 1200
+  assert _next_leg_principal(200, leg_sample, m_a, m_c, player) == 1200
+  assert _profit_in_origin_currency(500, CURRENCY_LIONS, CURRENCY_LIONS, player) == 500
+  assert _profit_in_origin_currency(500, CURRENCY_CROWNS, CURRENCY_LIONS, player) == 250
+  player.use_live_currency = False
+  assert _next_leg_principal(1000, leg_sample, m_a, m_c, player) == 1200
+  assert _profit_in_origin_currency(500, CURRENCY_CROWNS, CURRENCY_LIONS, player) == 500

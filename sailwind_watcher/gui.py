@@ -516,6 +516,7 @@ class MarketWatcherApp:
   def on_live_currency_toggle(self):
     self.player.use_live_currency = self.use_live_currency_var.get() and self.live_handles is not None
     self.update_chart()
+    self.refresh_circular_values()
 
   def update_values(self):
     try:
@@ -541,6 +542,7 @@ class MarketWatcherApp:
   def _apply_inputs_and_refresh(self):
     self.update_values()
     self.update_chart()
+    self.refresh_circular_values()
 
   def get_selected_groups(self, group_vars):
     return [
@@ -629,6 +631,7 @@ class MarketWatcherApp:
   def update_circular_chart(self):
     if not self.markets:
       return
+    self.update_market_products()
     start_groups = self.get_selected_groups(self.start_group_vars)
     end_groups = self.get_selected_groups(self.end_group_vars)
     self.circular_tree.delete(*self.circular_tree.get_children())
@@ -666,16 +669,24 @@ class MarketWatcherApp:
     self.circular_status_label.config(text=self.translator.t(key, count=len(routes)))
 
   def _circular_summary_values(self, route):
+    show_code = self.player.use_live_currency
+    code = route.get("Currency", "")
     return [
       route["Origin"], route["Destination"], route["Cities"], "",
-      "", "", "", route["$Profit"], route["$Return"],
+      "", "", "",
+      format_amount(route["$Profit"], code, show_code),
+      format_amount(route["$Return"], code, show_code),
       route["Distance"], route["Profit/Distance"],
     ]
 
   def _circular_leg_values(self, leg):
+    show_code = self.player.use_live_currency
     return [
       leg["Start Market"], leg["End Market"], "", leg["Product"], leg["Qnty"],
-      leg["$_Buy"], leg["$_Sell"], leg["$Profit"], "", "", "",
+      format_amount(leg["$_Buy"], leg.get("Buy Currency", ""), show_code),
+      format_amount(leg["$_Sell"], leg.get("Sell Currency", ""), show_code),
+      format_amount(leg["$Profit"], leg.get("Buy Currency", ""), show_code),
+      "", "", "",
     ]
 
   def refresh_circular_values(self):

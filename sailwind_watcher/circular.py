@@ -184,6 +184,26 @@ def _route_candidates(state, origin, start_groups, end_groups, markets, player, 
   return []
 
 
+def _next_leg_principal(principal, leg, start_market, end_market, player):
+  if not player.use_live_currency or start_market.currency_index == end_market.currency_index:
+    return principal + leg["$Profit"]
+  remaining = max(0, principal - leg["$_Buy"])
+  converted_rem = math.floor(
+    player.currency_state.convert(
+      remaining, start_market.currency_index, end_market.currency_index, include_fee=True,
+    )
+  )
+  return converted_rem + leg["$_Sell"]
+
+
+def _profit_in_origin_currency(profit, from_currency, origin_currency, player):
+  if not player.use_live_currency or from_currency == origin_currency:
+    return profit
+  return math.floor(
+    player.currency_state.convert(profit, from_currency, origin_currency, include_fee=False)
+  )
+
+
 def _build_initial_routes(origin, eligible_markets, city_limit, player, island_groups):
   routes = []
   start_principal = player.principal_for(origin.currency_index)
@@ -197,7 +217,7 @@ def _build_initial_routes(origin, eligible_markets, city_limit, player, island_g
         markets=[origin, market],
         legs=[best],
         total_profit=best["$Profit"],
-        ending_principal=start_principal + best["$Profit"],
+        ending_principal=_next_leg_principal(start_principal, best, origin, market, initial_player),
         city_limit=city_limit,
         distance_travelled=map_distance(origin, market, island_groups),
       ))
@@ -212,20 +232,26 @@ def _expand_routes(active_routes, origin, start_groups, end_groups, eligible_mar
       finished.append(route)
       if city_limit is not None and len(route.markets) >= city_limit:
         continue
-      current_player = player.clone_with_principal(route.ending_principal, route.markets[-1].currency_index)
+      last_market = route.markets[-1]
+      current_player = player.clone_with_principal(route.ending_principal, last_market.currency_index)
       profit_floor = max(player.min_profit, route.legs[-1]["$Profit"] * 0.1)
       candidates = _route_candidates(
         route, origin, start_groups, end_groups, eligible_markets,
         current_player, island_groups, profit_floor,
       )
       for market, option, winding in candidates:
+        leg_profit = _profit_in_origin_currency(
+          option["$Profit"], last_market.currency_index, origin.currency_index, player,
+        )
         next_routes.append(CircularRoute(
           markets=route.markets + [market],
           legs=route.legs + [option],
-          total_profit=route.total_profit + option["$Profit"],
-          ending_principal=route.ending_principal + option["$Profit"],
+          total_profit=route.total_profit + leg_profit,
+          ending_principal=_next_leg_principal(
+            route.ending_principal, option, last_market, market, current_player,
+          ),
           city_limit=city_limit,
-          distance_travelled=route.distance_travelled + map_distance(route.markets[-1], market, island_groups),
+          distance_travelled=route.distance_travelled + map_distance(last_market, market, island_groups),
           backtracking_distance=route.backtracking_distance,
           winding_direction=winding or route.winding_direction,
         ))
@@ -239,24 +265,30 @@ def _expand_routes(active_routes, origin, start_groups, end_groups, eligible_mar
 
 def _close_and_deduplicate_routes(finished_routes, origin, player, island_groups):
   best_by_sequence = {}
+  origin_code = player.currency_state.code_for(origin.currency_index)
   for route in finished_routes:
     if not can_close_route(route, island_groups):
       continue
-    final_player = player.clone_with_principal(route.ending_principal, route.markets[-1].currency_index)
-    return_opt = _best_option_for_pair(route.markets[-1], origin, final_player, island_groups, player.min_profit)
+    last_market = route.markets[-1]
+    final_player = player.clone_with_principal(route.ending_principal, last_market.currency_index)
+    return_opt = _best_option_for_pair(last_market, origin, final_player, island_groups, player.min_profit)
     if return_opt is None:
       continue
-    total_distance = route.distance_travelled + map_distance(route.markets[-1], origin, island_groups)
-    total_profit = route.total_profit + return_opt["$Profit"]
+    total_distance = route.distance_travelled + map_distance(last_market, origin, island_groups)
+    return_profit = _profit_in_origin_currency(
+      return_opt["$Profit"], last_market.currency_index, origin.currency_index, player,
+    )
+    total_profit = route.total_profit + return_profit
     seq = tuple(m.name for m in route.markets)
     route_data = {
       "Route": "Route",
       "Origin": origin.name,
-      "Destination": route.markets[-1].name,
+      "Destination": last_market.name,
       "Cities": len(route.markets),
       "Legs": route.legs + [return_opt],
+      "Currency": origin_code,
       "$Profit": total_profit,
-      "$Return": return_opt["$Profit"],
+      "$Return": return_profit,
       "Products": len(route.legs) + 1,
       "Distance": round(total_distance, 2),
       "Profit/Distance": round(total_profit / max(total_distance, 1), 2),
@@ -327,22 +359,31 @@ def _refresh_single_leg(leg, target_name, market_by_name, principal, player, isl
 def refresh_circular_route(route, initial_products, market_by_name, player, island_groups, auto_update_best=True):
   """Recalculate all legs of a rendered circular route; return True if stale."""
   origin_market = market_by_name.get(route["Origin"])
-  principal = player.principal_for(origin_market.currency_index) if origin_market else player.principal
+  origin_currency = origin_market.currency_index if origin_market else 0
+  principal = player.principal_for(origin_currency) if origin_market else player.principal
   updated_legs = []
+  leg_profits = []
   stale = False
   for idx, leg in enumerate(route["Legs"]):
     target = initial_products[idx] if idx < len(initial_products) else leg["Product"]
+    start = market_by_name.get(leg["Start Market"])
+    end = market_by_name.get(leg["End Market"])
     updated = _refresh_single_leg(
       leg, target, market_by_name, principal, player, island_groups, auto_update_best
     )
     if updated is None:
       stale = True
       updated_legs.append(leg)
+      leg_profits.append(leg["$Profit"])
     else:
       updated_legs.append(updated)
-      principal += updated["$Profit"]
+      leg_profits.append(_profit_in_origin_currency(
+        updated["$Profit"], start.currency_index, origin_currency, player,
+      ))
+      principal = _next_leg_principal(principal, updated, start, end, player)
   route["Legs"] = updated_legs
-  route["$Profit"] = sum(leg["$Profit"] for leg in updated_legs)
-  route["$Return"] = updated_legs[-1]["$Profit"] if updated_legs else 0
+  route["Currency"] = player.currency_state.code_for(origin_currency)
+  route["$Profit"] = sum(leg_profits)
+  route["$Return"] = leg_profits[-1] if leg_profits else 0
   route["Profit/Distance"] = round(route["$Profit"] / max(route["Distance"], 1), 2)
   return stale
