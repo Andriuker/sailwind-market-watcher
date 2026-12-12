@@ -34,7 +34,7 @@ def test_format_helpers():
   )
   assert "9702 L" in lines[0]
   assert "40.00 L" in lines[1]
-  assert "1 L = 2.00 C" in lines[2]
+  assert "1 Lion = 2.00 Crowns" in lines[2]
   assert "Al'Ankh Lv.6 (38133)" in lines[3]
 
   assert "disabled" in format_best_deals_text(tr, [], {"show_best_deals": False})
