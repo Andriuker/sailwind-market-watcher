@@ -140,10 +140,12 @@ def test_gui_app_full_workflow(monkeypatch):
     assert str(app.player_entries["principal"].cget("state")) == "readonly"
 
     # Switch language live
+    assert "wind" in app.circular_wind_note_label.cget("text").lower()
     app.lang_var.set("es")
     app._on_language_change()
     assert app.scan_button.cget("text") == "Escanear mercados"
     assert "Saldos:" in app.live_lines[0].cget("text")
+    assert "viento" in app.circular_wind_note_label.cget("text").lower()
 
     # Circular routes + cargo filter + refresh + sort + invalid city limit
     app.cargo_only_var.set(True)
@@ -188,5 +190,45 @@ def test_gui_app_full_workflow(monkeypatch):
     app.update_values()
     app._on_mouse_wheel(SimpleNamespace(delta=120), app.tree)
     app._on_mouse_wheel(SimpleNamespace(delta=-120), app.tree)
+  finally:
+    root.destroy()
+
+
+def test_gui_sanity_check_failures(monkeypatch):
+  if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
+    pytest.skip("No display available")
+  cfg = load_config()
+  fake_markets = _make_fake_markets()
+  root = tk.Tk()
+  root.withdraw()
+  try:
+    app = MarketWatcherApp(root, _DummyMem(), cfg)
+    # Market count sanity failure
+    monkeypatch.setattr("sailwind_watcher.gui.scan_markets", lambda *_a: fake_markets[:1])
+    assert app.scan_game() == []
+    assert "1.0.2" in app.status_label.cget("text")
+
+    # Live snapshot sanity failure falls back to manual mode
+    monkeypatch.setattr("sailwind_watcher.gui.EXPECTED_MARKET_COUNT", len(fake_markets))
+    monkeypatch.setattr("sailwind_watcher.gui.scan_markets", lambda *_a: list(fake_markets))
+    monkeypatch.setattr(
+      "sailwind_watcher.gui.scan_live_player_addresses",
+      lambda _pm: LivePlayerAddresses(0x100, 0x120, 0x200, 0x300),
+    )
+    monkeypatch.setattr(
+      "sailwind_watcher.gui.read_live_player_snapshot",
+      lambda _pm, _h: LivePlayerSnapshot(
+        raw_rates=(-1.0, 2.0, 0.4, 0.005),
+        exchange_fee=0.01,
+        balances={0: 100, 1: 0, 2: 0, 3: 0},
+        reputation_points={0: 0, 1: 0, 2: 0, 3: 0},
+        reputation_levels={"Al'Ankh": 0, "Emerald Arch": 0, "Aestrin": 0},
+      ),
+    )
+    found = app.scan_game()
+    assert len(found) == 3
+    assert app.live_handles is None
+    assert app.player.use_live_currency is False
+    assert "sanity check" in app.live_lines[0].cget("text").lower()
   finally:
     root.destroy()

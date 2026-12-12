@@ -6,12 +6,15 @@ import memhack
 from sailwind_watcher.config import CURRENCY_CROWNS, CURRENCY_LIONS, IslandGroups, Products
 from sailwind_watcher.scanner import (
   LivePlayerAddresses,
+  LivePlayerSnapshot,
   _find_save_container_arrays,
   _is_mono_array_of_len,
   _read_int4_dict,
   read_live_player_snapshot,
   scan_live_player_addresses,
   scan_markets,
+  validate_live_snapshot,
+  validate_markets,
 )
 
 
@@ -145,3 +148,68 @@ def test_scanner_edge_cases():
   mem.write_longlong(0x20048, rates_arr)
   mem.write_longlong(0x20050, 0)
   assert _find_save_container_arrays(mem, rates_arr, 0x20200) == (0, 0)
+
+
+def test_validate_markets_sanity_checks():
+  from types import SimpleNamespace
+
+  def _mkt(name="Gold Rock City", region=0, limit=1.0, supplies=(5.0, -2.0)):
+    prods = [SimpleNamespace(supply=s) for s in supplies]
+    return SimpleNamespace(name=name, currency_index=region, limit=limit, products=prods)
+
+  valid = [_mkt("Gold Rock City"), _mkt("Al'Nilem", region=1, limit=-100.0, supplies=(-1000.0, 10000.0)), _mkt("Oasis", region=2, limit=1000.0)]
+  assert validate_markets(valid, expected_count=3) == []
+
+  assert any("expected 3" in i for i in validate_markets(valid[:2], expected_count=3))
+  assert any("duplicate" in i for i in validate_markets([_mkt("A"), _mkt("A")], expected_count=2))
+  assert validate_markets([_mkt(name="")], expected_count=1)
+  assert validate_markets([_mkt(name="Unknown Market")], expected_count=1)
+  assert validate_markets([_mkt(region=99)], expected_count=1)
+  assert validate_markets([_mkt(limit=float("nan"))], expected_count=1)
+  assert validate_markets([_mkt(limit=-100.1)], expected_count=1)
+  assert validate_markets([_mkt(limit=1000.1)], expected_count=1)
+  assert validate_markets([_mkt(supplies=(float("inf"),))], expected_count=1)
+  assert validate_markets([_mkt(supplies=(-1000.1,))], expected_count=1)
+  assert validate_markets([_mkt(supplies=(10000.1,))], expected_count=1)
+
+
+def test_validate_live_snapshot_sanity_checks():
+  base = LivePlayerSnapshot(
+    raw_rates=(0.20, 2.20, 0.44, 0.005),
+    exchange_fee=0.01,
+    balances={0: 9702, 1: 19, 2: 30934, 3: 0},
+    reputation_points={0: 38133, 1: 0, 2: 1278, 3: 0},
+    reputation_levels={"Al'Ankh": 6, "Emerald Arch": 0, "Aestrin": 2},
+  )
+  assert validate_live_snapshot(base) == []
+
+  # Boundary values allowed
+  boundary = LivePlayerSnapshot(
+    raw_rates=(0.001, 999.9, 1.0, 0.5),
+    exchange_fee=0.0,
+    balances={0: -10_000_000, 1: 1_000_000_000, 2: 0, 3: 0},
+    reputation_points={0: -1_000_000, 1: 10_000_000, 2: 0, 3: 0},
+    reputation_levels={},
+  )
+  assert validate_live_snapshot(boundary) == []
+  boundary_fee = LivePlayerSnapshot(
+    raw_rates=base.raw_rates, exchange_fee=0.5,
+    balances=base.balances, reputation_points=base.reputation_points, reputation_levels={},
+  )
+  assert validate_live_snapshot(boundary_fee) == []
+
+  bad_cases = [
+    LivePlayerSnapshot((0.2, 2.0, 0.4), 0.01, base.balances, base.reputation_points, {}),
+    LivePlayerSnapshot((0.0, 2.0, 0.4, 0.005), 0.01, base.balances, base.reputation_points, {}),
+    LivePlayerSnapshot((1000.0, 2.0, 0.4, 0.005), 0.01, base.balances, base.reputation_points, {}),
+    LivePlayerSnapshot((float("nan"), 2.0, 0.4, 0.005), 0.01, base.balances, base.reputation_points, {}),
+    LivePlayerSnapshot(base.raw_rates, -0.01, base.balances, base.reputation_points, {}),
+    LivePlayerSnapshot(base.raw_rates, 0.51, base.balances, base.reputation_points, {}),
+    LivePlayerSnapshot(base.raw_rates, float("inf"), base.balances, base.reputation_points, {}),
+    LivePlayerSnapshot(base.raw_rates, 0.01, {0: -10_000_001}, base.reputation_points, {}),
+    LivePlayerSnapshot(base.raw_rates, 0.01, {0: 1_000_000_001}, base.reputation_points, {}),
+    LivePlayerSnapshot(base.raw_rates, 0.01, base.balances, {0: -1_000_001}, {}),
+    LivePlayerSnapshot(base.raw_rates, 0.01, base.balances, {0: 10_000_001}, {}),
+  ]
+  for snap in bad_cases:
+    assert validate_live_snapshot(snap)

@@ -29,9 +29,12 @@ from sailwind_watcher.i18n import SUPPORTED_LANGUAGES, Translator
 from sailwind_watcher.models import Player
 from sailwind_watcher.scanner import (
   EXPECTED_MARKET_COUNT,
+  TESTED_SAILWIND_VERSION,
   read_live_player_snapshot,
   scan_live_player_addresses,
   scan_markets,
+  validate_live_snapshot,
+  validate_markets,
 )
 from sailwind_watcher.trading import (
   generate_trade_routes,
@@ -184,6 +187,7 @@ class MarketWatcherApp:
     self.player = Player(config.get("player_settings", {}))
     self.markets = []
     self.live_handles = None
+    self.live_sanity_error = None
     self.circular_rendered = []
     self.last_trade_routes = []
     self.sort_state = {
@@ -435,6 +439,11 @@ class MarketWatcherApp:
     self.circular_status_label = ttk.Label(self.circular_tab)
     self.circular_status_label.grid(row=3, column=0, sticky="ew", pady=(4, 0))
 
+    self.circular_wind_note_label = ttk.Label(
+      self.circular_tab, foreground="#555555", font=("TkDefaultFont", 8, "italic"),
+    )
+    self.circular_wind_note_label.grid(row=4, column=0, sticky="ew", pady=(2, 0))
+
   def _on_mouse_wheel(self, event, tree):
     tree.yview_scroll(-5 if event.delta > 0 else 5, "units")
 
@@ -467,6 +476,7 @@ class MarketWatcherApp:
     self.cargo_only_cb.config(text=t("only_cargo_transport"))
     self.calc_routes_btn.config(text=t("calculate_routes"))
     self.auto_update_best_cb.config(text=t("auto_update_legs"))
+    self.circular_wind_note_label.config(text=t("circular_wind_note"))
     self.update_column_headers()
     self.update_circular_column_headers()
     self._refresh_live_panel()
@@ -476,7 +486,10 @@ class MarketWatcherApp:
 
   def _refresh_live_panel(self):
     if self.live_handles is None:
-      msg = self.translator.t("live_state_waiting" if not self.markets else "live_state_unavailable")
+      if self.live_sanity_error:
+        msg = self.translator.t("live_state_sanity_failed", details=self.live_sanity_error)
+      else:
+        msg = self.translator.t("live_state_waiting" if not self.markets else "live_state_unavailable")
       self.live_lines[0].config(text=msg)
       for lbl in self.live_lines[1:]:
         lbl.config(text="")
@@ -514,6 +527,15 @@ class MarketWatcherApp:
       snap = read_live_player_snapshot(self.pm, self.live_handles)
     except Exception:
       return
+    issues = validate_live_snapshot(snap)
+    if issues:
+      self.live_handles = None
+      self.live_sanity_error = "; ".join(issues)
+      self.player.use_live_currency = False
+      self._sync_principal_widget()
+      self._refresh_live_panel()
+      return
+    self.live_sanity_error = None
     self.player.apply_live_state(
       snap.raw_rates, snap.exchange_fee, snap.balances, snap.reputation_points,
     )
@@ -529,15 +551,25 @@ class MarketWatcherApp:
     self.status_label.config(text=self.translator.t("scanning_markets"))
     self.root.update_idletasks()
     self.markets.clear()
+    self.live_sanity_error = None
     try:
       found = scan_markets(self.pm, self.products, self.island_groups)
     except (OSError, ValueError) as exc:
       self.status_label.config(text=self.translator.t("scan_error", error=exc))
       return []
-    self.markets.extend(found)
-    if len(self.markets) != EXPECTED_MARKET_COUNT:
-      self.status_label.config(text=self.translator.t("scan_failed"))
+    issues = validate_markets(found, expected_count=EXPECTED_MARKET_COUNT)
+    if issues:
+      self.live_handles = None
+      self.status_label.config(
+        text=self.translator.t(
+          "scan_sanity_failed",
+          details="; ".join(issues),
+          version=TESTED_SAILWIND_VERSION,
+        )
+      )
+      self._refresh_live_panel()
       return []
+    self.markets.extend(found)
     self.live_handles = scan_live_player_addresses(self.pm)
     self._sync_live_state()
     self.status_label.config(text=self.translator.t("markets_found", count=len(self.markets)))

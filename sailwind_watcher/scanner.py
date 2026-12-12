@@ -1,6 +1,7 @@
 """Live Sailwind process memory scanners for markets and player state."""
 
 from dataclasses import dataclass
+import math
 import struct
 
 from memhack import encode_bytes_pattern, read_game_memory
@@ -17,6 +18,7 @@ MARKET_PATTERN = (
   rb"..\x00\x00\x80\x3F\x00\x00.\x42.\x00\x00\x00\x6F\x12\x83\x3A\x00\x00\x80\x3F"
 )
 EXPECTED_MARKET_COUNT = 32
+TESTED_SAILWIND_VERSION = "1.0.2"
 
 # CurrencyMarket constant float fields: changeFactor=0.002, dailyChangeFactor=0.03, exchangeFee=0.01
 CURRENCY_MARKET_PATTERN = encode_bytes_pattern(struct.pack("<3f", 0.002, 0.03, 0.01))
@@ -171,3 +173,50 @@ def read_live_player_snapshot(pm, handles):
     reputation_points=rep_points,
     reputation_levels=rep_levels,
   )
+
+
+def _has_valid_market_values(market):
+  if not market.name or market.name == "Unknown Market":
+    return False
+  if market.currency_index not in _VALID_PORT_REGIONS:
+    return False
+  if not math.isfinite(market.limit) or not (-100.0 <= market.limit <= 1000.0):
+    return False
+  return all(
+    math.isfinite(p.supply) and -1000.0 <= p.supply <= 10000.0
+    for p in market.products
+  )
+
+
+def validate_markets(markets, expected_count=EXPECTED_MARKET_COUNT):
+  """Return a list of sanity-check issues for scanned markets (empty when valid)."""
+  issues = []
+  if len(markets) != expected_count:
+    issues.append(f"expected {expected_count} markets, got {len(markets)}")
+  names = [m.name for m in markets]
+  if len(set(names)) != len(names):
+    issues.append("duplicate market names detected")
+  if any(not _has_valid_market_values(m) for m in markets):
+    issues.append("out-of-range market fields or supplies")
+  return issues
+
+
+def _values_in_range(mapping, low, high):
+  return all(low <= val <= high for val in mapping.values())
+
+
+def validate_live_snapshot(snapshot):
+  """Return a list of sanity-check issues for live currency/guild snapshot."""
+  issues = []
+  rates_ok = len(snapshot.raw_rates) == 4 and all(
+    math.isfinite(r) and 0.0 < r < 1000.0 for r in snapshot.raw_rates
+  )
+  if not rates_ok:
+    issues.append("invalid exchange rates")
+  if not math.isfinite(snapshot.exchange_fee) or not (0.0 <= snapshot.exchange_fee <= 0.5):
+    issues.append("invalid exchange fee")
+  if not _values_in_range(snapshot.balances, -10_000_000, 1_000_000_000):
+    issues.append("out-of-range player balances")
+  if not _values_in_range(snapshot.reputation_points, -1_000_000, 10_000_000):
+    issues.append("out-of-range guild reputation")
+  return issues
