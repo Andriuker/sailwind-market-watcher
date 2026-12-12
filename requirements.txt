@@ -1,2 +1,2 @@
-pymem
 pillow
+pymem; sys_platform == 'win32'

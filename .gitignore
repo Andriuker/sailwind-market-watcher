@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.idea/
+.metrics/
+.coverage
+coverage.xml
+lcov.info
+.pytest_cache/
+target/
+coordinates.json

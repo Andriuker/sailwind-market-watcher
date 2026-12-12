@@ -1,26 +1,37 @@
 {
     "products": {
-        "Salmon": [3, 23, 2.6712], "Dates": [2, 4.6, 1.3167], "Coconuts": [3, 50, 4.52655],
-        "Lamb": [3, 21, 3.85245], "Tea": [3, 50, 8.49555], "Tuna": [3, 29, 2.4003],
-        "Cheese": [3, 15, 3.0555], "Goat Cheese": [3, 14, 2.6712], "Sunspot Fish": [3, 21, 2.0349],
-        "Water": [4, 68, 0.6741], "Rum": [4, 68, 1.2411], "Beer": [4, 68, 1.1277],
-        "Wine": [4, 68, 1.701], "North Fish": [3, 21, 2.93895], "Sausages": [3, 29, 3.4839],
-        "Pork": [3, 29, 5.11875], "Bananas": [5, 23, 2.93895], "Trout": [3, 24.2, 2.2176],
-        "Eel": [2, 19.2, 3.7926], "Gems": [2, 160, 170.6859], "Iron": [3, 380, 31.1598],
-        "Gold": [2, 400, 455.1813], "Copper": [3, 260, 16.98795], "Spices": [4, 40, 5.6574],
-        "Grain": [5, 100, 5.0967], "Medicine": [2, 40, 11.3211], "Seafood": [2, 40, 3.39255],
-        "Silk": [3, 60, 18.68895], "Goods": [3, 80, 6.7914], "Books": [3, 160, 9.05625],
-        "Venison": [3, 30, 9.05625], "Truffles": [2, 10, 68.0652], "Tools": [5, 130, 13.59225],
-        "Sculptures": [12, 800, 37.4], "Logs": [20, 1800, 51.0237], "Mead": [4, 68, 2.2617],
-        "White Tob": [2, 5.4, 6.50475], "Green Tob": [2, 5.4, 17.4447], "Black Tob": [2, 5.4, 7.6419],
-        "Brown Tob": [2, 5.4, 5.43375], "Blue Tob": [2, 5.4, 21.8106], "Rice": [10, 120, 4.2399],
-        "Oranges": [5, 53, 9.7398], "Forest Mushrooms": [2, 12.6, 5.11875], "---": [10, 100, 0.1],
-        "Cave Mushrooms": [2, 15, 6.34095], "Lumber": [16, 1200, 33.99795], "Nails": [3, 200, 19.8261],
-        "Leather": [3, 60, 12.45825], "Rabbit Furs": [2, 20, 14.7231], "---2": [10, 100, 0.1],
-        "Wool": [3, 40, 7.36155], "Olive Oil": [1, 10, 13.59225], "Apples": [3, 11, 0.90405],
-        "Marble": [12, 1000, 37.39995], "Silver": [2, 220, 68.0652], "Sulfur": [4, 130, 22.65795], 
-        "Cider": [4, 68, 2.2617], "Hemp": [3, 36, 5.528], "Dyes": [2, 40, 23.736], "Rubber": [1, 12, 8.905],
-        "Salt": [4, 8, 35.03], "Saffron": [2, 20, 46.75]
+        "Salmon": [3, 23, 3.71011], "Dates": [2, 4.6, 1.40269],
+        "Coconuts": [3, 50, 5.78609], "Lamb": [3, 21, 4.96786],
+        "Tea": [3, 50, 11.98130], "Tuna": [3, 29, 3.38983],
+        "Cheese": [3, 15, 4.32496], "Goat Cheese": [3, 14, 2.33723],
+        "Sunspot Fish": [3, 21, 1.81297], "Water": [4, 68, 0.52542],
+        "Rum": [4, 68, 1.69433], "Beer": [4, 68, 1.60725],
+        "Wine": [4, 68, 2.39626], "North Fish": [3, 21, 4.14962],
+        "Sausages": [3, 29, 4.90941], "Pork": [3, 29, 7.21800],
+        "Bananas": [5, 23, 4.06137], "Trout": [3, 24.2, 3.12624],
+        "Eel": [2, 19.2, 5.34775], "Gems": [2, 160, 147.86791],
+        "Iron": [3, 380, 28.31619], "Gold": [2, 400, 409.64348],
+        "Copper": [3, 260, 19.72531], "Spices": [4, 40, 6.66277],
+        "Grain": [5, 100, 4.61718], "Medicine": [2, 40, 13.88194],
+        "Seafood": [2, 40, 3.00935], "Silk": [3, 60, 16.51198],
+        "Goods": [3, 80, 7.56867], "Books": [3, 160, 10.66686],
+        "Venison": [3, 30, 13.88253], "Truffles": [2, 10, 113.20047],
+        "Tools": [5, 130, 19.05260], "Sculptures": [12, 800, 45.67504],
+        "Logs": [20, 1800, 82.17417], "Mead": [4, 68, 3.18469],
+        "White Tobacco": [2, 9, 8.59147], "Green Tobacco": [2, 9, 23.43658],
+        "Black Tobacco": [2, 9, 10.25716], "Brown Tobacco": [2, 9, 7.39334],
+        "Blue Tobacco": [2, 9, 33.28521], "Rice": [10, 120, 5.72764],
+        "Oranges": [5, 53, 14.11455], "Forest Mushrooms": [2, 12.6, 7.48100],
+        "---": [10, 100, 0.1], "Cave Mushrooms": [2, 15, 5.63998],
+        "Lumber": [16, 1200, 58.06604], "Nails": [3, 200, 26.76856],
+        "Leather": [3, 60, 16.56926], "Rabbit Furs": [2, 20, 21.50847],
+        "---2": [10, 100, 0.1], "Wool": [3, 40, 10.37347],
+        "Olive Oil": [1, 10, 19.15839], "Apples": [3, 11, 1.28580],
+        "Marble": [12, 1000, 33.98656], "Silver": [2, 220, 81.94155],
+        "Sulfur": [4, 130, 20.54354], "Cider": [4, 68, 3.18469],
+        "Hemp": [3, 36, 7.18995], "Dyes": [2, 40, 20.54354],
+        "Rubber": [1, 12, 7.71596], "Coffee": [4, 48, 3.94448],
+        "Salt": [4, 8, 30.71303], "Saffron": [2, 20, 41.08708]
     },
     "island_groups": {
         "Al'Ankh (Group 1)": [
@@ -29,7 +40,7 @@
             "Mirage Mountain", "Saffron Island"
         ],
         "Aestrin (Group 2)": [
-            "Fort Aestrin", "Sunspire", "Mount Malefic", "Siren Song", 
+            "Fort Aestrin", "Sunspire", "Mount Malefic", "Siren Song",
             "Eastwind", "Aestra Abbey", "Fey Valley", "Firefly Grotto"
         ],
         "Chronos (Group 3)": ["Chronos"],
@@ -42,11 +53,65 @@
             "Kicia Bay", "Fire Fish Town", "On'na", "Sen'na"
         ]
     },
+    "cargo_transport_markets": [
+        "Gold Rock City", "Al'Nilem", "Neverdin", "Albacore Town",
+        "Old Ankh Town", "Oasis", "Mirage Mountain", "Fort Aestrin", "Sunspire",
+        "Fey Valley", "Firefly Grotto", "Dragon Cliffs", "Sanctuary", "New Port",
+        "Sage Hills", "Turtle Island", "Dead Cove"
+    ],
+    "coordinates": {
+        "Al'Ankh Academy": {"longitude": -5.36705951944316, "latitude": 31.521205384492717},
+        "Al'Nilem": {"longitude": -5.4490192418980525, "latitude": 31.22810070837189},
+        "Neverdin": {"longitude": -5.433214637443017, "latitude": 30.894487789169204},
+        "Old Ankh Town": {"longitude": -5.017643481402685, "latitude": 30.74139817254193},
+        "Alchemist's Island": {"longitude": -4.867170385050391, "latitude": 30.67284862972517},
+        "Albacore Town": {"longitude": -4.497847174932731, "latitude": 30.81332157796634},
+        "Gold Rock City": {"longitude": -4.845959553568597, "latitude": 31.101487156082445},
+        "Oasis": {"longitude": -5.076887636095765, "latitude": 32.74762420930113},
+        "Mirage Mountain": {"longitude": -4.499331619129347, "latitude": 33.06539829156489},
+        "Eastwind": {"longitude": 0.21897365666039026, "latitude": 40.9047813868614},
+        "Siren Song": {"longitude": 0.57638637656842, "latitude": 40.75296815740244},
+        "Fey Valley": {"longitude": 0.7381007029024886, "latitude": 40.708936051951525},
+        "Aestra Abbey": {"longitude": 0.3491067478201829, "latitude": 40.35814230135638},
+        "Fort Aestrin": {"longitude": 0.6322594970532692, "latitude": 40.33162598361776},
+        "Sunspire": {"longitude": 0.9376199473879705, "latitude": 40.204589667447166},
+        "Firefly Grotto": {"longitude": 0.8019415780698084, "latitude": 40.53581195084693},
+        "Mount Malefic": {"longitude": 1.163366173880861, "latitude": 39.93682039650691},
+        "Happy Bay": {"longitude": 3.5849795128493973, "latitude": 35.35849735893101},
+        "New Port": {"longitude": 4.743907188828627, "latitude": 32.108181005171865},
+        "Sanctuary": {"longitude": 5.132055524454332, "latitude": 31.881571626120728},
+        "Crab Beach": {"longitude": 4.887185253519649, "latitude": 31.691659470021815},
+        "Serpent Isle": {"longitude": 4.402734434130308, "latitude": 31.78785893317553},
+        "Dead Cove": {"longitude": 4.284914347932839, "latitude": 31.54076947269416},
+        "Turtle Island": {"longitude": 5.254497112996561, "latitude": 31.439369692947672},
+        "Dragon Cliffs": {"longitude": 4.764594533822413, "latitude": 31.344436396639843},
+        "Sage Hills": {"longitude": 4.509461404815965, "latitude": 30.89451864642088},
+        "Sen'na": {"longitude": 2.7321368445712695, "latitude": 28.241757408191816},
+        "On'na": {"longitude": 2.827834928198174, "latitude": 28.286252369164767},
+        "Kicia Bay": {"longitude": 2.8925010727053246, "latitude": 28.110400073997297},
+        "Fire Fish Town": {"longitude": 3.15797669901267, "latitude": 28.14249281425018},
+        "Saffron Island": {"longitude": -4.1914476134359475, "latitude": 34.08903421265246},
+        "Chronos": {"longitude": 22.42803314477541, "latitude": 38.396450116159194}
+    },
     "player_settings": {
         "principal": 10000,
         "conversion_rate": 34.22,
         "mass_limit": 4000,
         "volume_limit": 120,
-        "min_profit": 200
+        "min_profit": 200,
+        "reputation_levels": {
+            "Al'Ankh": 0,
+            "Emerald Arch": 0,
+            "Aestrin": 0
+        }
+    },
+    "profit_percent_settings": {
+        "colored_text": true,
+        "green_threshold": 0,
+        "blue_threshold": 100,
+        "show_best_deals": true
+    },
+    "ui_settings": {
+        "language": "en"
     }
 }
