@@ -120,6 +120,24 @@ def test_gui_app_full_workflow(monkeypatch):
     assert len(app.tree.get_children()) > 0
     assert "9702 L" in app.live_lines[0].cget("text")
     assert app.input_vars["alankh_rep"].get() == "6"
+    # Auto-synced live principal by default (readonly)
+    assert app.input_vars["principal"].get() == "9702"
+    assert str(app.player_entries["principal"].cget("state")) == "readonly"
+
+    # Simulate budget mode makes principal editable while keeping live currency rates
+    app.simulate_principal_var.set(True)
+    app.on_simulate_principal_toggle()
+    assert str(app.player_entries["principal"].cget("state")) == "normal"
+    app.input_vars["principal"].set("25000")
+    app._apply_inputs_and_refresh()
+    assert app.player.principal_for(CURRENCY_LIONS) == 25000.0
+    assert app.player.use_live_currency is True
+
+    # Disabling simulation returns to live balance automatically
+    app.simulate_principal_var.set(False)
+    app.on_simulate_principal_toggle()
+    assert app.input_vars["principal"].get() == "9702"
+    assert str(app.player_entries["principal"].cget("state")) == "readonly"
 
     # Switch language live
     app.lang_var.set("es")

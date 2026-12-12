@@ -274,12 +274,14 @@ class MarketWatcherApp:
       ("aestrin_rep", "aestrin_rep", None),
     ]
     self.player_labels = {}
+    self.player_entries = {}
     for row_idx, (var_key, label_key, tip_key) in enumerate(rows):
       lbl = ttk.Label(self.player_frame)
       lbl.grid(row=row_idx, column=0, sticky="w", pady=2)
       self.player_labels[label_key] = lbl
       entry = ttk.Entry(self.player_frame, textvariable=self.input_vars[var_key], width=15)
       entry.grid(row=row_idx, column=1, sticky="ew", pady=2)
+      self.player_entries[var_key] = entry
       if tip_key:
         create_tooltip(entry, lambda k=tip_key: self.translator.t(k))
 
@@ -289,8 +291,14 @@ class MarketWatcherApp:
     )
     self.use_live_currency_cb.grid(row=8, column=0, columnspan=2, sticky="w", pady=(4, 2))
 
+    self.simulate_principal_var = tk.BooleanVar(value=False)
+    self.simulate_principal_cb = ttk.Checkbutton(
+      self.player_frame, variable=self.simulate_principal_var, command=self.on_simulate_principal_toggle,
+    )
+    self.simulate_principal_cb.grid(row=9, column=0, columnspan=2, sticky="w", pady=(0, 2))
+
     self.update_values_btn = ttk.Button(self.player_frame, command=self._apply_inputs_and_refresh)
-    self.update_values_btn.grid(row=9, column=0, columnspan=2, pady=(4, 2))
+    self.update_values_btn.grid(row=10, column=0, columnspan=2, pady=(4, 2))
 
   def _build_right_panels(self, parent):
     right = ttk.Frame(parent)
@@ -385,6 +393,7 @@ class MarketWatcherApp:
       self.circular_controls, textvariable=self.origin_market_var, state="readonly", width=24,
     )
     self.origin_combo.grid(row=0, column=1, sticky="ew", padx=(0, 8))
+    self.origin_combo.bind("<<ComboboxSelected>>", lambda _e: self._sync_principal_widget())
 
     self.cities_label = ttk.Label(self.circular_controls)
     self.cities_label.grid(row=0, column=2, sticky="w", padx=(0, 5))
@@ -442,6 +451,7 @@ class MarketWatcherApp:
     for key, lbl in self.player_labels.items():
       lbl.config(text=t(key))
     self.use_live_currency_cb.config(text=t("use_live_currency"))
+    self.simulate_principal_cb.config(text=t("simulate_principal"))
     self.update_values_btn.config(text=t("update_values"))
     self.group_frame.config(text=t("select_groups"))
     self.start_groups_label.config(text=t("start_groups"))
@@ -478,6 +488,25 @@ class MarketWatcherApp:
     for lbl, text in zip(self.live_lines, lines):
       lbl.config(text=text)
 
+  def _active_origin_currency(self):
+    origin_name = self.origin_market_var.get()
+    match = next((m for m in self.markets if m.name == origin_name), None)
+    if match is not None:
+      return match.currency_index
+    groups = set(self.get_selected_groups(self.start_group_vars))
+    first = next((m for m in self.markets if self.island_groups.get_group(m.name) in groups), None)
+    return first.currency_index if first is not None else CURRENCY_LIONS
+
+  def _sync_principal_widget(self):
+    auto_money = self.player.use_live_currency and not self.player.simulate_principal
+    entry = self.player_entries["principal"]
+    if auto_money:
+      live_val = int(self.player.principal_for(self._active_origin_currency()))
+      self.input_vars["principal"].set(str(live_val))
+      entry.config(state="readonly")
+    else:
+      entry.config(state="normal")
+
   def _sync_live_state(self):
     if self.live_handles is None:
       return
@@ -489,9 +518,11 @@ class MarketWatcherApp:
       snap.raw_rates, snap.exchange_fee, snap.balances, snap.reputation_points,
     )
     self.player.use_live_currency = self.use_live_currency_var.get()
+    self.player.simulate_principal = self.simulate_principal_var.get()
     self.input_vars["alankh_rep"].set(str(snap.reputation_levels["Al'Ankh"]))
     self.input_vars["emerald_rep"].set(str(snap.reputation_levels["Emerald Arch"]))
     self.input_vars["aestrin_rep"].set(str(snap.reputation_levels["Aestrin"]))
+    self._sync_principal_widget()
     self._refresh_live_panel()
 
   def scan_game(self):
@@ -515,6 +546,14 @@ class MarketWatcherApp:
 
   def on_live_currency_toggle(self):
     self.player.use_live_currency = self.use_live_currency_var.get() and self.live_handles is not None
+    self._sync_principal_widget()
+    self.update_chart()
+    self.refresh_circular_values()
+
+  def on_simulate_principal_toggle(self):
+    self.player.simulate_principal = self.simulate_principal_var.get()
+    self._sync_principal_widget()
+    self.update_values()
     self.update_chart()
     self.refresh_circular_values()
 
@@ -536,6 +575,7 @@ class MarketWatcherApp:
         raise ValueError("Reputation out of range")
       self.player.reputation_levels.update(reps)
       self.player.use_live_currency = self.use_live_currency_var.get() and self.live_handles is not None
+      self.player.simulate_principal = self.simulate_principal_var.get()
     except ValueError:
       pass
 
@@ -627,6 +667,7 @@ class MarketWatcherApp:
     self.origin_combo["values"] = names
     if self.origin_market_var.get() not in names:
       self.origin_market_var.set(names[0] if names else "")
+    self._sync_principal_widget()
 
   def update_circular_chart(self):
     if not self.markets:
@@ -743,4 +784,4 @@ class MarketWatcherApp:
     self.update_market_products()
     self.refresh_circular_values()
     self.update_chart()
-    self.root.after(30000, self.update_loop)
+    self.root.after(5000, self.update_loop)

@@ -164,3 +164,13 @@ def test_market_and_player_defaults_and_live_state():
   cloned = default_player.clone_with_principal(1500, CURRENCY_LIONS)
   assert cloned.principal_for(CURRENCY_LIONS) == 1500.0
   assert cloned.principal_for(CURRENCY_CROWNS) == 30934.0
+
+  # Simulate budget overrides live balance while keeping live rates
+  default_player.simulate_principal = True
+  default_player.principal = 50000.0
+  assert default_player.principal_for(CURRENCY_LIONS) == 50000.0
+  assert default_player.principal_for(CURRENCY_CROWNS) == 50000.0
+  assert default_player.conversion_rate_for(CURRENCY_CROWNS) == pytest.approx(80.0)
+  cloned_sim = default_player.clone_with_principal(12345.0, CURRENCY_LIONS)
+  assert cloned_sim.simulate_principal is True
+  assert cloned_sim.principal_for(CURRENCY_CROWNS) == 12345.0

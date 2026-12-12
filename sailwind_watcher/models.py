@@ -108,6 +108,7 @@ class Player:
     self.reputation_points = {0: 0, 1: 0, 2: 0, 3: 0}
     self.currency_state = CurrencyState()
     self.use_live_currency = False
+    self.simulate_principal = False
 
   def update(self, principal, conversion_rate, mass_limit, volume_limit, min_profit):
     self.principal = principal
@@ -137,7 +138,7 @@ class Player:
     return self.conversion_rate
 
   def principal_for(self, currency_index):
-    if self.use_live_currency:
+    if self.use_live_currency and not self.simulate_principal:
       return float(self.currency_state.balance_for(currency_index))
     return self.principal
 
@@ -162,4 +163,5 @@ class Player:
       balances=balances,
     )
     copy.use_live_currency = self.use_live_currency
+    copy.simulate_principal = self.simulate_principal
     return copy
